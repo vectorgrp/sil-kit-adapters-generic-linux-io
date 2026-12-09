@@ -37,15 +37,17 @@ using namespace adapters;
 int main(int argc, char** argv)
 {
     // handle arguments
-    if (findArg(argc, argv, helpArg, argv) != NULL)
-    {
-        PrintHelp(true);
-        return NO_ERROR;
-    }
-
     if (findArg(argc, argv, versionArg, argv) != NULL)
     {
         PrintVersion();
+        return NO_ERROR;
+    }
+
+    PrintVersion();
+
+    if (findArg(argc, argv, helpArg, argv) != NULL)
+    {
+        PrintHelp(true);
         return NO_ERROR;
     }
 

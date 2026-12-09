@@ -20,7 +20,6 @@ inline void PrintVersion()
 
 inline void PrintHelp(bool userRequested)
 {
-    PrintVersion();
     std::cout << "Usage (defaults in curly braces if you omit the switch):\n"
                  "sil-kit-adapter-generic-linux-io "
               << adapterConfigurationArg
