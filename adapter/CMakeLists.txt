@@ -36,6 +36,15 @@ target_link_libraries(sil-kit-adapter-generic-linux-io
         sil-kit-adapters-common
 )
 
+# QNX 7.1 provides inotify in libc, QNX 8.0 moved it into libfsnotify
+if(DEFINED QNX_BUILD)
+    include(CheckSymbolExists)
+    check_symbol_exists(inotify_init "sys/inotify.h" INOTIFY_IN_LIBC)
+    if(NOT INOTIFY_IN_LIBC)
+        target_link_libraries(sil-kit-adapter-generic-linux-io PRIVATE fsnotify)
+    endif()
+endif()
+
 set_target_properties(sil-kit-adapter-generic-linux-io 
 	PROPERTIES
     #ensure SilKit shared libraries can be loaded

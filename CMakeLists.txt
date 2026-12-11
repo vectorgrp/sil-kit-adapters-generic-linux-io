@@ -45,7 +45,7 @@ set(compile_options
     -Wfatal-errors
 )
 
-if(DEFINED ENV{QNX_BUILD})
+if(DEFINED ENV{QNX_BUILD} OR CMAKE_SYSTEM_NAME STREQUAL "QNX")
     set(QNX_BUILD 1)
     add_definitions(-DQNX_BUILD=${QNX_BUILD})
 endif()
