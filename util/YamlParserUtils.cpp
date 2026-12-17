@@ -26,21 +26,24 @@ auto ToStdString(ryml::csubstr str) -> std::string
     return std::string{str.str, str.len};
 }
 
-auto MakeYamlError(const ryml::Location& location, ryml::csubstr message) -> YamlError
+auto FormatLocation(const ryml::Location& location) -> std::string
 {
     std::ostringstream s;
 
-    s << "Error in YAML config file";
     if (!location.name.empty())
     {
-        s << " " << ToStdString(location.name);
+        s << ToStdString(location.name) << ": ";
     }
+    s << "line " << (location.line + 1) << " column " << (location.col + 1);
 
+    return s.str();
+}
+
+auto MakeYamlError(const ryml::Location& location, ryml::csubstr message) -> YamlError
+{
     // rapidyaml terminates its messages with newlines, which would break up the reported error
-    s << ": line " << (location.line + 1) << " column " << (location.col + 1) << ": "
-      << ToStdString(message.trimr(" \t\r\n"));
-
-    return YamlError{s.str()};
+    return YamlError{"Error in YAML config file " + FormatLocation(location) + ": "
+                     + ToStdString(message.trimr(" \t\r\n"))};
 }
 
 auto GetRapidyamlCallbacks() -> ryml::Callbacks

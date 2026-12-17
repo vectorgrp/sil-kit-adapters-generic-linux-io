@@ -21,6 +21,7 @@
 #endif
 
 #include "util/Exceptions.hpp"
+#include "util/DevicesConfig.hpp"
 #include "util/YamlHelper.hpp"
 
 #include "common/ParticipantCreation.hpp"
@@ -84,7 +85,7 @@ int main(int argc, char** argv)
             throw YamlError("Loading YAML configuration file failed.");
         }
 
-        const auto configFile = configDocument.Root();
+        const auto devicesConfig = Util::ReadDevicesConfig(configDocument.Root(), logger);
 
         asio::io_context ioContext;
 
@@ -93,12 +94,12 @@ int main(int argc, char** argv)
 
         InotifyHandler::SetLogger(logger);
 
-        AdapterFactory::ConstructAdAdapters(configFile, ioAdapters, participant.get(), ioContext);
-        AdapterFactory::ConstructChardevAdapters(configFile, ioAdapters, participant.get(), ioContext);
+        AdapterFactory::ConstructAdAdapters(devicesConfig.advalues, ioAdapters, participant.get(), ioContext);
+        AdapterFactory::ConstructChardevAdapters(devicesConfig.chardevs, ioAdapters, participant.get(), ioContext);
 
 #ifndef QNX_BUILD
         std::vector<std::unique_ptr<GpioWrapper::Chip>> chips;
-        AdapterFactory::ConstructGpioAdapters(configFile, ioAdapters, chips, participant.get(), ioContext);
+        AdapterFactory::ConstructGpioAdapters(devicesConfig.gpiochips, ioAdapters, chips, participant.get(), ioContext);
 #endif
 
         std::thread ioContextThread([&]() -> void { ioContext.run(); });

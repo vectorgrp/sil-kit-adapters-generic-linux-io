@@ -35,6 +35,19 @@ auto YamlNode::Value() const -> std::string
     return ToStdString(_node.val());
 }
 
+auto YamlNode::IsEmpty() const -> bool
+{
+    if (!IsValid())
+    {
+        return true;
+    }
+    if (_node.has_val())
+    {
+        return _node.val_is_null() || _node.val().empty();
+    }
+    return !_node.has_children();
+}
+
 auto YamlNode::operator[](ryml::csubstr key) const -> YamlNode
 {
     if (!IsValid())
@@ -45,29 +58,6 @@ auto YamlNode::operator[](ryml::csubstr key) const -> YamlNode
     if (_node.is_map())
     {
         return YamlNode{*_parser, _node.find_child(key)};
-    }
-
-    if (_node.is_stream())
-    {
-        for (const auto& document : _node.cchildren())
-        {
-            if (document.is_seq())
-            {
-                throw MakeError(std::string{"expected a mapping with key '"}
-                                    .append(ToStdString(key))
-                                    .append("', but got a sequence."));
-            }
-
-            if (document.is_map())
-            {
-                const auto found = document.find_child(key);
-                if (!found.invalid())
-                {
-                    return YamlNode{*_parser, found};
-                }
-            }
-        }
-        return {};
     }
 
     if (_node.is_seq())
@@ -107,6 +97,11 @@ auto YamlNode::end() const -> Iterator
         return {};
     }
     return Iterator{_parser, _node.tree(), ryml::NONE};
+}
+
+auto YamlNode::Position() const -> std::string
+{
+    return IsValid() ? FormatLocation(_parser->location(_node)) : std::string{};
 }
 
 auto YamlNode::MakeError(const std::string& message) const -> YamlError
@@ -156,7 +151,10 @@ auto YamlDocument::Root() const -> YamlNode
     {
         return {};
     }
-    return YamlNode{*_parser, _tree.crootref()};
+
+    // a leading "---" wraps the document into a stream, EnsureSingleDocument() made sure there is only one
+    const auto root = _tree.crootref();
+    return YamlNode{*_parser, root.is_stream() && root.has_children() ? root.first_child() : root};
 }
 
 void LoadYAMLConfigFile(YamlDocument& doc, const std::string& configFile, SilKit::Services::Logging::ILogger* logger)
@@ -170,22 +168,6 @@ void LoadYAMLConfigFile(YamlDocument& doc, const std::string& configFile, SilKit
     }
 
     doc.Parse(std::move(buffer), configFile);
-}
-
-void GetYAMLValue(const YamlNode& node, ryml::csubstr valueToGet, std::string& valueToUpdate, const bool isMandatory,
-                  SilKit::Services::Logging::ILogger* /*logger*/)
-{
-    if (const auto value = node[valueToGet])
-    {
-        valueToUpdate = value.Value();
-    }
-    else
-    {
-        if (isMandatory)
-        {
-            throw node.MakeError(std::string{"Missing "}.append(ToStdString(valueToGet)).append(" attribute."));
-        }
-    }
 }
 
 } // namespace Util

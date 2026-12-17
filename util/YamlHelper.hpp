@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include <algorithm>
-#include <array>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -20,21 +18,6 @@
 
 namespace adapters {
 namespace Util {
-
-using PubSubSpec = SilKit::Services::PubSub::PubSubSpec;
-
-// data to get from YAML config file
-struct DataYAMLConfig
-{
-    std::string path = "";
-    std::string topic_subscribe = "";
-    std::string topic_publish = "";
-
-    // optional data
-    std::string fileName = "";
-    std::string dataType = "";
-    std::string offset = "";
-};
 
 class YamlNode
 {
@@ -75,6 +58,9 @@ public:
         return IsValid() && (_node.is_val() || _node.is_keyval());
     }
 
+    // whether the node is absent, null, an empty scalar or a container without children
+    auto IsEmpty() const -> bool;
+
     // key of a mapping entry, empty if the node does not have one
     auto Key() const -> std::string;
 
@@ -89,6 +75,9 @@ public:
 
     auto begin() const -> Iterator;
     auto end() const -> Iterator;
+
+    // position of this node in the config file, e.g. "DevicesConfig.yaml: line 3 column 5"
+    auto Position() const -> std::string;
 
     // a YamlError pointing at the position of this node in the config file
     auto MakeError(const std::string& message) const -> YamlError;
@@ -160,27 +149,6 @@ private:
 
 // load configFile into a YamlDocument
 void LoadYAMLConfigFile(YamlDocument& doc, const std::string& configFile, SilKit::Services::Logging::ILogger* logger);
-
-// get the given value in the given node, and set it to the corresponding value to update
-void GetYAMLValue(const YamlNode& node, ryml::csubstr valueToGet, std::string& valueToUpdate, const bool isMandatory,
-                  SilKit::Services::Logging::ILogger* logger);
-
-// check if there is an unknown attribute in the YAML file for the given node
-template <std::size_t N>
-inline auto FindUnknownAttribute(const std::array<const char*, N>& attributes, const YamlNode& node,
-                                 SilKit::Services::Logging::ILogger* logger) -> bool
-{
-    for (const auto& child : node)
-    {
-        const auto key = child.Key();
-        if (std::find(attributes.begin(), attributes.end(), key) == std::end(attributes))
-        {
-            logger->Error("Error in YAML config file. Unknown attribute: '" + key + "'");
-            return true;
-        }
-    }
-    return false;
-}
 
 } // namespace Util
 } // namespace adapters

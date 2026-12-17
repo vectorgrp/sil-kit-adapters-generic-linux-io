@@ -4,6 +4,7 @@
 add_library(Utility STATIC
     FileHelper.cpp
     YamlHelper.cpp
+    DevicesConfig.cpp
     YamlParserUtils.cpp
     Exceptions.hpp
 )
